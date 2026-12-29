@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SenseCraft — Understand Any Word</title>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --surface: #ffffff;
+      --text: #181a20;
+      --muted: #626878;
+      --border: #e3e6ef;
+      --accent: #4f46e5;
+      --accent-soft: #eef2ff;
+      --danger: #dc2626;
+      --radius: 14px;
+    }
+    [data-theme="dark"] {
+      --bg: #0f1117;
+      --surface: #181b25;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --border: #2a2f3d;
+      --accent: #818cf8;
+      --accent-soft: #1f2440;
+      --danger: #f87171;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 18px 16px 48px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+    .brand h1 { font-size: 1.45rem; letter-spacing: -0.02em; }
+    .brand p { font-size: 0.85rem; color: var(--muted); }
+    .header-actions { display: flex; gap: 8px; }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: transparent;
+    }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.95rem;
+      margin-bottom: 12px;
+    }
+    textarea { resize: vertical; min-height: 58px; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 560px) { .row { grid-template-columns: 1fr; } }
+    .pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 4px 0 12px;
+    }
+    .pill {
+      font-size: 0.8rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: none;
+    }
+    .status {
+      font-size: 0.88rem;
+      margin-top: 8px;
+      color: var(--muted);
+    }
+    .status.error { color: var(--danger); }
+    .result-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 0.78rem;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
+    .subcard {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .subcard h4 {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .drawer {
+      display: none;
+      margin-top: 12px;
+    }
+    .drawer.open { display: block; }
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-top: 6px;
+      background: var(--bg);
+    }
+    .history-item strong { cursor: pointer; color: var(--accent); }
+    .hidden { display: none; }
+    .note { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>SenseCraft</h1>
+        <p>Understand any word by meaning, tone, context &amp; gloss</p>
+      </div>
+      <div class="header-actions">
+        <button id="themeBtn" type="button">Theme</button>
+        <button id="historyBtn" type="button">History</button>
+      </div>
+    </header>
+
+    <div class="card">
+      <label for="apiKey">Gemini API Key (saved locally in this browser)</label>
+      <input id="apiKey" type="password" placeholder="Paste your Gemini API key..." />
+      <p class="note">For personal testing only. Don't share your key publicly.</p>
+    </div>
+
+    <div class="card">
+      <label for="wordInput">Word or phrase</label>
+      <input id="wordInput" type="text" placeholder="e.g. nuance, resilient, ghosting" />
+
+      <div class="pills">
+        <button class="pill" type="button" data-word="nuance" data-ctx="Her reply had a subtle nuance.">nuance</button>
+        <button class="pill" type="button" data-word="pragmatic" data-ctx="We need a pragmatic solution before Friday.">pragmatic</button>
+        <button class="pill" type="button" data-word="ubiquitous" data-ctx="Smartphones are ubiquitous now.">ubiquitous</button>
+        <button class="pill" type="button" data-word="burnout" data-ctx="He took a break to recover from burnout.">burnout</button>
+      </div>
+
+      <label for="contextInput">Context sentence (optional)</label>
+      <textarea id="contextInput" placeholder="Paste the sentence where you saw this word..."></textarea>
+
+      <div class="row">
+        <div>
+          <label for="langSelect">Gloss language (optional)</label>
+          <select id="langSelect">
+            <option value="">None (English only)</option>
+            <option value="Telugu" selected>Telugu</option>
+            <option value="Tamil">Tamil</option>
+            <option value="Hindi">Hindi</option>
+            <option value="Spanish">Spanish</option>
+            <option value="French">French</option>
+          </select>
+        </div>
+        <div style="display:flex;align-items:flex-end;margin-bottom:12px;">
+          <button id="explainBtn" class="primary" type="button" style="width:100%;">Explain Word</button>
+        </div>
+      </div>
+
+      <div id="status" class="status"></div>
+    </div>
+
+    <div id="resultCard" class="card hidden">
+      <div class="result-head">
+        <div>
+          <h2 id="resWord" style="font-size:1.3rem;"></h2>
+          <span id="resRegister" class="badge"></span>
+        </div>
+        <button id="copyBtn" type="button">Copy</button>
+      </div>
+
+      <div class="subcard">
+        <h4>Plain Meaning</h4>
+        <p id="resMeaning"></p>
+      </div>
+
+      <div class="grid">
+        <div class="subcard">
+          <h4>Natural Example</h4>
+          <p id="resNatural"></p>
+        </div>
+        <div class="subcard">
+          <h4>Contrast / Avoid</h4>
+          <p id="resContrast"></p>
+        </div>
+        <div class="subcard">
+          <h4>Memory Hook / Root</h4>
+          <p id="resHook"></p>
+        </div>
+        <div class="subcard" id="glossBox">
+          <h4 id="glossTitle">Gloss</h4>
+          <p id="resGloss"></p>
+        </div>
+      </div>
+    </div>
+
+    <div id="historyDrawer" class="card drawer">
+      <div class="result-head">
+        <h3 style="font-size:1rem;">Saved History</h3>
+        <button id="clearHistoryBtn" type="button">Clear All</button>
+      </div>
+      <input id="historySearch" type="text" placeholder="Search saved words..." />
+      <div id="historyList"></div>
+    </div>
+  </div>
+
+  <script>
+    const els = {
+      apiKey: document.getElementById("apiKey"),
+      wordInput: document.getElementById("wordInput"),
+      contextInput: document.getElementById("contextInput"),
+      langSelect: document.getElementById("langSelect"),
+      explainBtn: document.getElementById("explainBtn"),
+      status: document.getElementById("status"),
+      resultCard: document.getElementById("resultCard"),
+      resWord: document.getElementById("resWord"),
+      resRegister: document.getElementById("resRegister"),
+      resMeaning: document.getElementById("resMeaning"),
+      resNatural: document.getElementById("resNatural"),
+      resContrast: document.getElementById("resContrast"),
+      resHook: document.getElementById("resHook"),
+      resGloss: document.getElementById("resGloss"),
+      glossTitle: document.getElementById("glossTitle"),
+      glossBox: document.getElementById("glossBox"),
+      copyBtn: document.getElementById("copyBtn"),
+      themeBtn: document.getElementById("themeBtn"),
+      historyBtn: document.getElementById("historyBtn"),
+      historyDrawer: document.getElementById("historyDrawer"),
+      historySearch: document.getElementById("historySearch"),
+      historyList: document.getElementById("historyList"),
+      clearHistoryBtn: document.getElementById("clearHistoryBtn")
+    };
+
+    const STORAGE_KEY = "sensecraft_history_v1";
+    const THEME_KEY = "sensecraft_theme";
+    const API_KEY_STORE = "sensecraft_gemini_key";
+    let currentEntry = null;
+
+    // Load saved theme & API key
+    const savedTheme = localStorage.getItem(THEME_KEY) || "light";
+    document.documentElement.setAttribute("data-theme", savedTheme);
+    els.apiKey.value = localStorage.getItem(API_KEY_STORE) || "";
+
+    els.apiKey.addEventListener("input", () => {
+      localStorage.setItem(API_KEY_STORE, els.apiKey.value.trim());
+    });
+
+    els.themeBtn.addEventListener("click", () => {
+      const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      localStorage.setItem(THEME_KEY, next);
+    });
+
+    els.historyBtn.addEventListener("click", () => {
+      els.historyDrawer.classList.toggle("open");
+      renderHistory();
+    });
+
+    document.querySelectorAll(".pill").forEach(btn => {
+      btn.addEventListener("click", () => {
+        els.wordInput.value = btn.dataset.word;
+        els.contextInput.value = btn.dataset.ctx;
+      });
+    });
+
+    function getHistory() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      } catch {
+        return [];
+      }
+    }
+
+    function saveToHistory(entry) {
+      const list = getHistory().filter(
+        item => !(item.word.toLowerCase() === entry.word.toLowerCase() && item.glossLang === entry.glossLang)
+      );
+      list.unshift(entry);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(0, 50)));
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const q = els.historySearch.value.trim().toLowerCase();
+      const list = getHistory().filter(i => i.word.toLowerCase().includes(q));
+      if (!list.length) {
+        els.historyList.innerHTML = '<p class="note">No saved words yet.</p>';
+        return;
+      }
+      els.historyList.innerHTML = list.map((item, idx) => `
+        <div class="history-item">
+          <div>
+            <strong data-idx="${idx}">${item.word}</strong>
+            <div class="note">${item.glossLang ? item.glossLang + " • " : ""}${item.register || ""}</div>
+          </div>
+          <button type="button" data-del="${idx}">Delete</button>
+        </div>
+      `).join("");
+
+      els.historyList.querySelectorAll("[data-idx]").forEach(el => {
+        el.addEventListener("click", () => {
+          displayResult(list[Number(el.dataset.idx)]);
+        });
+      });
+      els.historyList.querySelectorAll("[data-del]").forEach(el => {
+        el.addEventListener("click", () => {
+          const target = list[Number(el.dataset.del)];
+          const updated = getHistory().filter(x => x.id !== target.id);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+          renderHistory();
+        });
+      });
+    }
+
+    els.historySearch.addEventListener("input", renderHistory);
+    els.clearHistoryBtn.addEventListener("click", () => {
+      localStorage.removeItem(STORAGE_KEY);
+      renderHistory();
+    });
+
+    function setStatus(msg, isError = false) {
+      els.status.textContent = msg;
+      els.status.className = isError ? "status error" : "status";
+    }
+
+    function displayResult(entry) {
+      currentEntry = entry;
+      els.resWord.textContent = entry.word;
+      els.resRegister.textContent = entry.register || "General";
+      els.resMeaning.textContent = entry.meaning || "—";
+      els.resNatural.textContent = entry.naturalExample || "—";
+      els.resContrast.textContent = entry.contrastExample || "—";
+      els.resHook.textContent = entry.memoryHook || "—";
+      if (entry.glossLang && entry.gloss) {
+        els.glossBox.style.display = "block";
+        els.glossTitle.textContent = `${entry.glossLang} Gloss`;
+        els.resGloss.textContent = entry.gloss;
+      } else {
+        els.glossBox.style.display = "none";
+      }
+      els.resultCard.classList.remove("hidden");
+    }
+
+    function cleanJson(text) {
+      return text.replace(/```json\s*/gi, "").replace(/```\s*/g, "").trim();
+    }
+
+    async function explainWord() {
+      const key = els.apiKey.value.trim();
+      const word = els.wordInput.value.trim();
+      const context = els.contextInput.value.trim();
+      const glossLang = els.langSelect.value;
+
+      if (!word) return setStatus("Please enter a word first.", true);
+      if (!key) return setStatus("Please paste your Gemini API key above.", true);
+
+      els.explainBtn.disabled = true;
+      setStatus("Analyzing word...");
+
+      const prompt = `Return ONLY valid JSON with these exact keys:
+{
+  "word": "${word}",
+  "meaning": "1 short plain-English sentence",
+  "register": "formal | casual | slang | technical | neutral",
+  "naturalExample": "1 natural sentence using the word",
+  "contrastExample": "1 sentence showing when to avoid or misuse it",
+  "memoryHook": "short root or memory trick",
+  "gloss": "${glossLang ? `short meaning in ${glossLang}` : ""}"
+}
+Word: ${word}
+${context ? `Context: ${context}` : ""}
+${glossLang ? `Target gloss language: ${glossLang}` : ""}`;
+
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }]
+            })
+          }
+        );
+
+        if (!res.ok) {
+          throw new Error(`API error (${res.status}). Check your API key or quota.`);
+        }
+
+        const data = await res.json();
+        const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        const parsed = JSON.parse(cleanJson(raw));
+
+        const entry = {
+          id: Date.now().toString(),
+          word: parsed.word || word,
+          meaning: parsed.meaning || "",
+          register: parsed.register || "General",
+          naturalExample: parsed.naturalExample || "",
+          contrastExample: parsed.contrastExample || "",
+          memoryHook: parsed.memoryHook || "",
+          gloss: parsed.gloss || "",
+          glossLang
+        };
+
+        displayResult(entry);
+        saveToHistory(entry);
+        setStatus("Done!");
+      } catch (err) {
+        setStatus(err.message || "Could not parse AI response.", true);
+      } finally {
+        els.explainBtn.disabled = false;
+      }
+    }
+
+    els.explainBtn.addEventListener("click", explainWord);
+    els.wordInput.addEventListener("keydown", e => {
+      if (e.key === "Enter") explainWord();
+    });
+
+    els.copyBtn.addEventListener("click", async () => {
+      if (!currentEntry) return;
+      const text = [
+        `${currentEntry.word} (${currentEntry.register})`,
+        `Meaning: ${currentEntry.meaning}`,
+        `Natural: ${currentEntry.naturalExample}`,
+        `Contrast: ${currentEntry.contrastExample}`,
+        `Hook: ${currentEntry.memoryHook}`,
+        currentEntry.gloss ? `${currentEntry.glossLang}: ${currentEntry.gloss}` : ""
+      ].filter(Boolean).join("\n");
+      await navigator.clipboard.writeText(text);
+      els.copyBtn.textContent = "Copied!";
+      setTimeout(() => (els.copyBtn.textContent = "Copy"), 1500);
+    });
+  </script>
+</body>
+</html>
